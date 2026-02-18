@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Kurobuta Sauna</title>
+    <meta name="description" content="黒豚サウナーが整いを求めて冒険する横スクロールアクションゲーム">
+    <link rel="stylesheet" href="style.css">
+    <!-- Retro Pixel Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="game-container">
+        <!-- Retro Scanline Overlay -->
+        <div class="scanlines"></div>
+
+        <canvas id="gameCanvas"></canvas>
+        <div id="fade-overlay"></div>
+
+        <div id="ui-overlay">
+            <div class="hud-top-row">
+                <div class="hud-item">
+                    <span class="hud-label">SCORE</span>
+                    <span id="score-display">000000</span>
+                </div>
+                <div class="hud-item highlight">
+                    <span class="hud-label">COMBO</span>
+                    <span id="combo-display">0</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">COINS</span>
+                    <span id="totonoi-display">x 00</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">World</span>
+                    <span id="world-display">1-1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">TIME</span>
+                    <span id="timer-display">000</span>
+                </div>
+            </div>
+
+            <!-- Achievement Popup -->
+            <div id="achievement-popup" class="hidden">
+                <div class="achievement-box">
+                    <div class="achievement-icon">🏆</div>
+                    <div class="achievement-info">
+                        <div id="achievement-title">ACHIEVEMENT!</div>
+                        <div id="achievement-desc">Description goes here</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Controls -->
+            <div id="controls-mobile" class="hidden">
+                <div class="dpad">
+                    <button id="btn-left" class="joy-btn">◀</button>
+                    <button id="btn-right" class="joy-btn">▶</button>
+                </div>
+                <div class="action-btns">
+                    <button id="btn-jump" class="joy-btn">JUMP</button>
+                    <button id="btn-attack" class="joy-btn">ATTACK</button>
+                </div>
+            </div>
+
+            <div id="zone-display" class="hidden">START ZONE</div>
+
+            <!-- Sauna HUD - Optimized Layout -->
+            <div id="sauna-ui">
+                <div id="hp-container">
+                    <span class="hud-label">HP</span>
+                    <div id="hp-bar">
+                        <div class="hp-segment filled"></div>
+                        <div class="hp-segment filled"></div>
+                        <div class="hp-segment filled"></div>
+                    </div>
+                </div>
+                <div class="sauna-meter">
+                    <span class="hud-label">HEAT 🔥</span>
+                    <div class="meter-bar">
+                        <div id="heat-fill"></div>
+                    </div>
+                </div>
+                <div class="sauna-meter">
+                    <span class="hud-label">COOL 💧</span>
+                    <div class="meter-bar">
+                        <div id="cool-fill"></div>
+                    </div>
+                </div>
+                <div class="sauna-meter">
+                    <span class="hud-label">WATER 🍵</span>
+                    <div class="meter-bar">
+                        <div id="water-fill"></div>
+                    </div>
+                </div>
+                <div class="sauna-meter">
+                    <span class="hud-label">TOTONOI ✨</span>
+                    <div class="meter-bar">
+                        <div id="totonoi-fill"></div>
+                    </div>
+                </div>
+                <div class="sauna-meter">
+                    <span class="hud-label">LOYLY 💨</span>
+                    <div class="meter-bar">
+                        <div id="loyly-fill"></div>
+                    </div>
+                </div>
+                <!-- Small status items -->
+                <div class="sauna-status-row">
+                    <div class="status-item">TEMP: <span id="room-temp">--°C</span></div>
+                    <div class="status-item">SWEAT: <span id="sweat-level">—</span></div>
+                    <div class="status-item">TOTONOI: <span id="totonoi-level">0</span></div>
+                </div>
+            </div>
+
+
+
+            <!-- Sauna Action Display -->
+            <div id="sauna-action" class="hidden"></div>
+
+            <!-- Pause Overlay -->
+            <div id="pause-overlay" class="hidden">
+                <div class="pause-box">
+                    <h2>PAUSED</h2>
+                    <button id="resume-btn" class="pixel-btn">RESUME</button>
+                    <button id="quit-btn" class="pixel-btn">QUIT</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="message-overlay" class="hidden">
+            <div class="message-box">
+                <h1 id="message-title">COURSE CLEAR!</h1>
+                <p id="message-subtitle">TOTONOI COMPLETED</p>
+                <div id="hint-box" class="hidden">
+                    <p class="hint-label">TIP OF THE DAY</p>
+                    <p id="hint-text"></p>
+                </div>
+                <div id="result-panel">
+                    <div class="result-row"><span>TOTAL SCORE</span><span id="result-rating">000000</span></div>
+                </div>
+                <button id="restart-btn" class="pixel-btn">TRY AGAIN</button>
+            </div>
+        </div>
+
+        <div id="start-screen">
+            <div class="title-area">
+                <h1 class="game-logo">SUPER<br><span class="highlight">KUROBUTA</span><br>SAUNA</h1>
+                <p class="copyright">© 2024 KUROBUTA NINTEN</p>
+            </div>
+
+            <!-- Elements Removed for Minimal Design -->
+
+            <div class="menu-area">
+                <p class="blink">PUSH SPACE KEY</p>
+                <div class="mode-select">
+                    <button id="normal-mode-btn" class="mode-btn active">NORMAL</button>
+                    <button id="hard-mode-btn" class="mode-btn">HARD 💀</button>
+                </div>
+                <button id="stage-select-btn" class="pixel-btn-small">STAGE
+                    SELECT</button>
+            </div>
+
+            <button id="help-btn" class="pixel-btn-small help-btn">❓ 説明</button>
+            <button id="bgm-toggle" class="pixel-btn-small">🔊 BGM ON</button>
+        </div>
+
+        <!-- ステージ選択画面 -->
+        <div id="stage-select-screen" class="hidden">
+            <div class="stage-select-content">
+                <h2>STAGE SELECT</h2>
+                <div id="stage-list" class="stage-grid">
+                    <!-- JavaScriptで生成 -->
+                </div>
+                <button id="stage-back-btn" class="pixel-btn">BACK</button>
+            </div>
+        </div>
+
+        <!-- 説明画面 -->
+        <div id="help-screen" class="hidden">
+            <div class="help-content">
+                <h2>🐷 黒豚の変身と特殊攻撃 [Zキー]</h2>
+                <div class="help-section">
+                    <div class="help-item">
+                        <span class="help-icon">🐷</span>
+                        <div>
+                            <strong>ノーマル</strong>
+                            <p>ブロワー攻撃で敵を吹き飛ばす！ダメージなし</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">🔥</span>
+                        <div>
+                            <strong>赤豚（サウナ）</strong>
+                            <p>火の玉を発射！敵を倒せる</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">💧</span>
+                        <div>
+                            <strong>青豚（水風呂）</strong>
+                            <p>放物線を描く水弾を発射！</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">⚡</span>
+                        <div>
+                            <strong>黄豚（電撃）</strong>
+                            <p>敵を貫通する高速の電撃！強力！</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">💨</span>
+                        <div>
+                            <strong>緑豚（高速）</strong>
+                            <p>移動速度が大幅にアップ！</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">🛡️</span>
+                        <div>
+                            <strong>紫豚（シールド）</strong>
+                            <p>シールドを展開！一度だけダメージを防ぐ</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon rainbow">⭐</span>
+                        <div>
+                            <strong>スター豚</strong>
+                            <p>一定時間無敵！触れるだけで敵を撃破</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h2>♨️ 整いシステム＆アイテム</h2>
+                <div class="help-section">
+                    <div class="help-item">
+                        <span class="help-icon">💨</span>
+                        <div>
+                            <strong>ロウリュ</strong>
+                            <p>ゲージ満タン時に[Z]！画面内の敵を全滅</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">�</span>
+                        <div>
+                            <strong>サウナハット</strong>
+                            <p>サウナエリアのダメージを大幅軽減</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">🍹</span>
+                        <div>
+                            <strong>オロポ / お茶</strong>
+                            <p>水分補給！水分が切れるとHPが減り続ける</p>
+                        </div>
+                    </div>
+                    <div class="help-item">
+                        <span class="help-icon">✨</span>
+                        <div>
+                            <strong>整い (Totonoi)</strong>
+                            <p>サウナ→水風呂→外気浴の順で完了すると発動！<br>
+                                高レベルの整いでHP全回復＆無敵化！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="help-section">
+                    <p style="font-size: 10px; color: #ffcc00;">[矢印キー] 移動 [スペース] ジャンプ [Z] 攻撃/ロウリュ [P] 一時停止</p>
+                </div>
+
+                <button id="help-close-btn" class="pixel-btn">閉じる</button>
+            </div>
+        </div>
+    </div>
+    <script src="game.js"></script>
+</body>
+
+</html>

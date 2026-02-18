@@ -1,0 +1,554 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+    --bg-sky: #6b8cff;
+    --ground-brick: #c04000;
+    --pipe-green: #00aa00;
+    --pipe-highlight: #88d800;
+    --pipe-dark: #008800;
+    --text-white: #ffffff;
+    --text-shadow: 2px 2px 0px #000000;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Press Start 2P', cursive;
+}
+
+body {
+    background-color: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+}
+
+#game-container {
+    position: relative;
+    width: 800px;
+    height: 450px;
+    background-color: var(--bg-sky);
+    border: 4px solid #444;
+    overflow: hidden;
+    image-rendering: pixelated;
+}
+
+.scanlines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+    background-size: 100% 4px;
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0.3;
+}
+
+#gameCanvas {
+    width: 100%;
+    height: 100%;
+}
+
+#fade-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.5s;
+}
+
+/* UI Elements */
+#ui-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 15px 25px;
+    pointer-events: none;
+    z-index: 100;
+    color: white;
+    text-shadow: var(--text-shadow);
+}
+
+.hud-top-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.hud-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.hud-label {
+    font-size: 8px;
+    margin-bottom: 5px;
+    color: #ffcccc;
+}
+
+#score-display,
+#combo-display,
+#timer-display,
+#world-display,
+#totonoi-display {
+    font-size: 14px;
+}
+
+.highlight {
+    color: #ffcc00;
+}
+
+/* Sauna HUD Grid - Minimal */
+#sauna-ui {
+    position: absolute;
+    top: 40px;
+    right: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* Narrower gap */
+    background: rgba(0, 0, 0, 0.7);
+    /* Slightly darker */
+    padding: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    width: 120px;
+    /* Reduced width */
+    pointer-events: none;
+    z-index: 101;
+}
+
+#hp-container {
+    margin-bottom: 5px;
+}
+
+#hp-bar {
+    display: flex;
+    gap: 4px;
+}
+
+.hp-segment {
+    width: 12px;
+    height: 12px;
+    border: 2px solid white;
+    background: transparent;
+}
+
+.hp-segment.filled {
+    background: #ff3333;
+}
+
+.sauna-meter {
+    display: flex;
+    flex-direction: column;
+}
+
+.meter-bar {
+    width: 100%;
+    height: 6px;
+    /* Reduced height */
+    background: #222;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.meter-bar div {
+    height: 100%;
+    transition: width 0.2s;
+}
+
+#heat-fill {
+    background: #ff4400;
+    width: 0;
+}
+
+#cool-fill {
+    background: #00aaff;
+    width: 0;
+}
+
+#water-fill {
+    background: #00cc00;
+    width: 0;
+}
+
+#totonoi-fill {
+    background: linear-gradient(90deg, #ff88ff, #88ffff);
+    width: 0;
+}
+
+#loyly-fill {
+    background: #ffcc00;
+    width: 0;
+}
+
+/* Hide unwanted elements for simplicity */
+#sauna-ui .sauna-meter:nth-child(4),
+/* TOTONOI */
+.sauna-status-row {
+    display: none !important;
+}
+
+/* Overlays */
+.hidden {
+    display: none !important;
+}
+
+#start-screen,
+#stage-select-screen,
+#help-screen,
+#message-overlay,
+#pause-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    /* Reduced opacity for better readability */
+    border: 3px solid #fff;
+    /* Added border for contrast */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 200;
+    pointer-events: auto;
+    padding: 20px;
+    gap: 30px;
+    color: #fff;
+    /* Ensure all text in overlays defaults to white */
+}
+
+.message-box {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    max-width: 500px;
+}
+
+#message-title {
+    font-size: 28px;
+    color: #ffcc00;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 0 #000;
+}
+
+#message-subtitle {
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+#result-panel {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 15px;
+    border-radius: 4px;
+    margin: 10px 0;
+    width: 100%;
+}
+
+/* Modal Content Styles */
+.help-content,
+.stage-select-content {
+    background: rgba(0, 0, 0, 0.85);
+    border: 2px solid #fff;
+    padding: 20px;
+    width: 90%;
+    max-width: 700px;
+    max-height: 80vh;
+    overflow-y: auto;
+    text-align: center;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.help-section {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    width: 100%;
+}
+
+.help-item {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 10px;
+    border-radius: 4px;
+    width: 48%;
+    /* 2 items per row */
+    text-align: left;
+}
+
+.help-icon {
+    font-size: 24px;
+    margin-right: 15px;
+    min-width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none !important;
+    /* Remove individual background colors */
+}
+
+/* Stage Select Grid */
+.stage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    width: 100%;
+    padding: 10px;
+}
+
+.stage-card {
+    background: rgba(45, 45, 45, 0.9);
+    border: 3px solid #666;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stage-card:not(.locked):hover {
+    border-color: #ffcc00;
+    background: rgba(60, 60, 60, 1);
+    transform: scale(1.05);
+}
+
+.stage-card.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #222;
+    border-color: #333;
+}
+
+.stage-card h3 {
+    font-size: 12px;
+    color: #ffcc00;
+}
+
+.best-score {
+    font-size: 8px;
+    color: #aaa;
+}
+
+.game-logo {
+    font-size: 42px;
+    color: #ffcc00;
+    text-shadow: 4px 4px 0 #b30000;
+    background: linear-gradient(to bottom, #ffeebb 0%, #ffcc00 50%, #ffaa00 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(4px 4px 0 #b30000);
+    transform: rotate(-2deg);
+    margin-bottom: 5px;
+    line-height: 1.1;
+    animation: pulseLogo 2s infinite ease-in-out;
+}
+
+@keyframes pulseLogo {
+
+    0%,
+    100% {
+        transform: rotate(-2deg) scale(1.0);
+    }
+
+    50% {
+        transform: rotate(1deg) scale(1.05);
+    }
+}
+
+.pixel-btn,
+.pixel-btn-small {
+    background: #000;
+    color: #fff;
+    border: 3px solid #fff;
+    padding: 10px 20px;
+    font-size: 10px;
+    cursor: pointer;
+    margin: 8px;
+    box-shadow: 4px 4px 0 #000;
+    transition: all 0.1s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.pixel-btn:hover,
+.pixel-btn-small:hover {
+    background: #333;
+    border-color: #ffcc00;
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 #000;
+    color: #ffcc00;
+}
+
+.pixel-btn:active,
+.pixel-btn-small:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
+}
+
+/* Title Screen Adjustments */
+.title-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    /* Pull up to avoid top clipping */
+    margin-bottom: 15px;
+    animation: slideUp 0.8s ease-out;
+}
+
+.copyright {
+    color: #888;
+    font-size: 10px;
+    margin-bottom: 0;
+    text-shadow: none;
+    letter-spacing: 1px;
+}
+
+/* Mode Selection */
+.menu-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    animation: slideUp 0.8s ease-out 0.2s backwards;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.mode-select {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 5px;
+}
+
+.mode-btn {
+    background: #222;
+    color: #fff;
+    border: 3px solid #fff;
+    padding: 12px 24px;
+    /* Slightly smaller to save vertical space */
+    /* Larger buttons */
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000;
+    transition: transform 0.1s;
+}
+
+.mode-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #000;
+}
+
+.mode-btn.active {
+    background: #fff;
+    color: #000;
+    box-shadow: 2px 2px 0 #000;
+    transform: translate(2px, 2px);
+}
+
+/* Utility Buttons (Help/BGM) */
+#help-btn {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    margin: 0;
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+#bgm-toggle {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    margin: 0;
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+/* Hide old button styles if they conflict, or reuse where appropriate */
+
+.blink {
+    animation: blink 0.8s infinite alternate;
+}
+
+@keyframes blink {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0.2;
+    }
+}
+
+/* Mobile Controls */
+#controls-mobile {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 40px;
+    pointer-events: auto;
+    z-index: 300;
+}
+
+.joy-btn {
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.3);
+    border: 3px solid #fff;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Hint Box */
+#hint-box {
+    margin: 15px 0;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px dashed #fff;
+    font-size: 9px;
+    max-width: 350px;
+}
